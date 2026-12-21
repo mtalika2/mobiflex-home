@@ -101,7 +101,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-ra
 </select>
 <label>Upload Academic Certificate / CV (PDF or Image)</label><input id="jcert" type="file" accept="application/pdf,image/*">
 <label>Work Experience &amp; References</label><textarea id="jx" rows="2" placeholder="Describe your previous experience..."></textarea>
-<button type="submit" class="btn">Submit Complete Application →</button>
+<label>Applicant Digital Signature (Type Your Full Legal Name) *</label><input id="jsig" placeholder="Sign your full name here *" style="font-style:italic;font-weight:bold" required><label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer"><input type="checkbox" style="width:auto" required><span>I confirm all details, Malawi National ID photos, and certificates above are genuine and legally signed by me.</span></label><button type="submit" class="btn">Submit Signed Application →</button>
 </form>
 <div id="jm" class="msg"></div>
 </div>
@@ -191,7 +191,7 @@ async function sendJob(e){
     const idFrontPhoto=await readDataUrl(fFront);
     const idBackPhoto=await readDataUrl(fBack);
     const certificatePdf=await readDataUrl(document.getElementById('jcert').files[0]);
-    const r=await fetch(API+'/public-job-apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:jn.value,nationalId:nid,idFrontPhoto,idBackPhoto,phone:jp.value,email:je.value,district:jd.value,roleApplied:jr.value,qualification:jqual.value,certificatePdf,experience:jx.value})});
+    const r=await fetch(API+'/public-job-apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:jn.value,nationalId:nid,idFrontPhoto,idBackPhoto,phone:jp.value,email:je.value,district:jd.value,roleApplied:jr.value,qualification:jqual.value,certificatePdf,experience:jx.value,applicantSignature:jsig.value})});
     const d=await r.json();
     if(d.success){ f.style.display='none'; m.className='msg ok'; m.innerHTML='✓ Full Application Submitted! Reference: <b>'+d.application.id+'</b><br>Your Malawi ID, Qualification, and Profile have been sent to MobiFlex Admin &amp; Email. Please wait for Admin review.'; }
     else{ m.className='msg err'; m.textContent=d.message||'Submission failed.'; }
