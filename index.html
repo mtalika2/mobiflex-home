@@ -76,15 +76,32 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-ra
 </div>
 
 <div id="job" class="sec">
-<h2>Field Agent Job Application</h2>
+<h2>Full Staff Job Application (Agent or Branch Manager)</h2>
+<p style="font-size:12px;color:#475569">Complete your full profile, Malawi National ID (Front &amp; Back photos), Email, and Academic Qualification below:</p>
 <form id="f-job" onsubmit="sendJob(event)">
-<label>Full Name *</label><input id="jn" required>
-<label>Phone (099/088) *</label><input id="jp" required>
-<label>Email *</label><input id="je" type="email" required>
-<label>District *</label><select id="jd"></select>
-<label>Position *</label><select id="jr"><option>Solar Field Agent</option><option>Phone Field Agent</option></select>
-<label>Experience</label><textarea id="jx" rows="2"></textarea>
-<button type="submit" class="btn">Submit Job Application</button>
+<label>Full Name (As on Malawi National ID) *</label><input id="jn" placeholder="e.g. Chimwemwe Banda" required>
+<label>Malawi National ID Number (8 Characters) *</label><input id="jnid" maxlength="8" placeholder="e.g. M1234567" style="text-transform:uppercase;font-family:monospace;font-weight:bold" required>
+<label>Malawi National ID — FRONT Photo *</label><input id="jid-front" type="file" accept="image/*" required>
+<label>Malawi National ID — BACK Photo *</label><input id="jid-back" type="file" accept="image/*" required>
+<label>Mobile Money Phone Number (099/088) *</label><input id="jp" placeholder="e.g. 0999123456" required>
+<label>Active Email Address (Required for App Login) *</label><input id="je" type="email" placeholder="e.g. yourname@gmail.com" required>
+<label>District / Town *</label><select id="jd"></select>
+<label>Position Applying For (Agent or Manager) *</label>
+<select id="jr">
+  <option value="Solar Field Agent">Solar Field Agent</option>
+  <option value="Phone Field Agent">Phone Field Agent</option>
+  <option value="Branch Manager">Branch Manager</option>
+</select>
+<label>Highest Education Qualification (Pepala La Maphunziro) *</label>
+<select id="jqual">
+  <option value="MSCE">MSCE (Malawi School Certificate of Education)</option>
+  <option value="Certificate">Certificate (Business / Sales / Technical)</option>
+  <option value="Diploma">Diploma (Business Admin / Accounting / IT / Marketing)</option>
+  <option value="Bachelor Degree">Bachelor's Degree</option>
+</select>
+<label>Upload Academic Certificate / CV (PDF or Image)</label><input id="jcert" type="file" accept="application/pdf,image/*">
+<label>Work Experience &amp; References</label><textarea id="jx" rows="2" placeholder="Describe your previous experience..."></textarea>
+<button type="submit" class="btn">Submit Complete Application →</button>
 </form>
 <div id="jm" class="msg"></div>
 </div>
@@ -149,16 +166,36 @@ async function sendComp(e){
   }catch(err){ m.className='msg err'; m.textContent='Network busy waking server — click Submit again in 5 seconds.'; }
 }
 
+function readDataUrl(file){
+  return new Promise((res)=>{
+    if(!file) return res('');
+    const rd=new FileReader();
+    rd.onload=()=>res(String(rd.result||''));
+    rd.readAsDataURL(file);
+  });
+}
 async function sendJob(e){
   e.preventDefault();
   const f=document.getElementById('f-job'), m=document.getElementById('jm');
-  m.className='msg ok'; m.textContent='Submitting your Job Application...';
+  const nid=document.getElementById('jnid').value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{8}$/.test(nid)){
+    m.className='msg err'; m.textContent='❌ Invalid Malawi National ID! Enter your exact 8-character Malawi National ID Number.'; return;
+  }
+  const fFront=document.getElementById('jid-front').files[0];
+  const fBack=document.getElementById('jid-back').files[0];
+  if(!fFront || !fBack){
+    m.className='msg err'; m.textContent='❌ Upload BOTH Front and Back photos of your Malawi National ID.'; return;
+  }
+  m.className='msg ok'; m.textContent='⏳ Verifying Malawi National ID & Submitting Application to Admin & Email...';
   try{
-    const r=await fetch(API+'/public-job-apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:jn.value,phone:jp.value,email:je.value,district:jd.value,roleApplied:jr.value,experience:jx.value})});
+    const idFrontPhoto=await readDataUrl(fFront);
+    const idBackPhoto=await readDataUrl(fBack);
+    const certificatePdf=await readDataUrl(document.getElementById('jcert').files[0]);
+    const r=await fetch(API+'/public-job-apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:jn.value,nationalId:nid,idFrontPhoto,idBackPhoto,phone:jp.value,email:je.value,district:jd.value,roleApplied:jr.value,qualification:jqual.value,certificatePdf,experience:jx.value})});
     const d=await r.json();
-    if(d.success){ f.style.display='none'; m.className='msg ok'; m.innerHTML='Job Application Submitted! Reference: <b>'+d.application.id+'</b><br>Your application has been sent to MobiFlex Admin. Please wait for Admin review — once approved, check "Check Approval & Install App" for your private App Link.'; }
+    if(d.success){ f.style.display='none'; m.className='msg ok'; m.innerHTML='✓ Full Application Submitted! Reference: <b>'+d.application.id+'</b><br>Your Malawi ID, Qualification, and Profile have been sent to MobiFlex Admin &amp; Email. Please wait for Admin review.'; }
     else{ m.className='msg err'; m.textContent=d.message||'Submission failed.'; }
-  }catch(err){ m.className='msg err'; m.textContent='Network busy waking server — click Submit again in 5 seconds.'; }
+  }catch(err){ m.className='msg err'; m.textContent='Network busy — click Submit again in 5 seconds.'; }
 }
 
 async function chkJob(){
